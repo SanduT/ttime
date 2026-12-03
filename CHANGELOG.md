@@ -6,6 +6,9 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+- Added: a foundation for built-in extensions. Each one is off until turned on in
+  Settings > Extensions. The docs describe the planned opt-in activity suggestions.
+
 ## [0.2.0]
 
 - Fixed: after creating a vault in the welcome tour, the quick bar and menu bar said no vault was

@@ -32,7 +32,7 @@ All data lives as **plain files in a folder the user owns** (like a Bruno collec
 - **G1** Start, switch, pause and annotate work in under 3 seconds from any app, via a global hotkey.
 - **G2** The running timer is always visible in the menu bar, with controls one click away.
 - **G3** A timer is durable: it keeps running across app quits, crashes, sleep and restarts until it is explicitly stopped.
-- **G4** All data is local, human-readable, diff-friendly files in a user-chosen folder. No account, no network, no telemetry.
+- **G4** All data is local, human-readable, diff-friendly files in a user-chosen folder. No account, no network, no telemetry. The only possible future network exceptions are the opt-in update check and an opt-in cloud model for the activity extension (section 6.8).
 - **G5** Review surfaces: projects, calendar, analytics, and per-project CSV export for any period.
 - **G6** AI-operable: a local MCP server, a CLI and a skill so a model can query and edit time data in plain language, safely.
 - **G7** Minimal, launcher-inspired design that feels fully native.
@@ -42,7 +42,7 @@ All data lives as **plain files in a folder the user owns** (like a Bruno collec
 - Sync, multiple devices, mobile apps. (The user may put the vault in iCloud Drive or git; ttime does not manage that.)
 - Teams, roles, approvals.
 - Generating invoices. Exports feed the existing invoicing tool.
-- Automatic activity tracking or screen monitoring (autotracking).
+- Automatic time tracking that writes entries by itself, and screen recording. Activity suggestions are a planned opt-in extension instead (section 6.8): they only propose entries for the user to confirm.
 - Several timers running at once. One timer keeps billable time honest.
 - Windows or Linux in Phases 1 and 2. The stack allows them later (Phase 3).
 
@@ -200,7 +200,17 @@ Sidebar: Today, Calendar, Projects, Analytics. Settings open in their own view w
 
 ### 6.7 Settings
 
-Vault location (with Reveal in Finder), hotkeys, menu bar display, week start, day start, working hours, idle threshold, forgotten-timer limit and auto-stop, reminders, default rounding and CSV locale, launch at login, appearance (system, light, dark).
+Vault location (with Reveal in Finder), hotkeys, menu bar display, week start, day start, working hours, idle threshold, forgotten-timer limit and auto-stop, reminders, default rounding and CSV locale, launch at login, appearance (system, light, dark), and Extensions (section 6.8).
+
+### 6.8 Extensions
+
+Optional features ship as built-in extensions (`ARCHITECTURE.md` section 15). Settings > Extensions lists each one with a toggle and what it may access.
+
+- Extensions are compiled into the app. ttime never loads third-party code.
+- Every extension is off until the user turns it on.
+- An extension never writes or changes an entry without the user confirming it. Its writes go through the same rules as every other change (lock, changelog, undo).
+
+**Planned: activity suggestions (P2, opt-in).** While turned on, ttime notes which app is in front, matches that to projects on the Mac, and suggests entries for gaps. The user confirms, edits or dismisses each suggestion. Matching runs on device (rules, and optionally an on-device model on Apple silicon). A cloud model is a separate opt-in that states exactly what leaves the Mac before it is turned on. Without it, no activity data leaves the Mac.
 
 ## 7. Data and storage requirements
 
@@ -242,7 +252,7 @@ MyTime/                             vault root
 
 - macOS app built with Tauri 2: a TypeScript core and React UI, with a thin Rust layer for system integration. Phase 1 targets macOS 26; Phase 2 evaluates macOS 15; Windows and Linux are possible in Phase 3.
 - Performance: quick bar opens in under 150 ms; the menu bar tick has negligible CPU cost; analytics for a year of data render in under 500 ms; scales to 10 years (about 50,000 entries).
-- Privacy: no analytics, no telemetry, works fully offline. Phase 1 makes no network requests at all. In Phase 2 the only exception is an opt-in update check.
+- Privacy: no analytics, no telemetry, works fully offline. Phase 1 makes no network requests at all. The only possible exceptions later are an opt-in update check (Phase 2) and an opt-in cloud model for the activity extension (section 6.8). No network code ships today.
 - Distribution: Phase 1 is a local build signed with the owner's Apple Developer team. Phase 2 ships notarized Developer ID builds outside the App Store.
 - Data safety comes first: no operation may silently lose time data.
 
@@ -269,7 +279,7 @@ MyTime/                             vault root
 | Turning calendar events into entries                                 | P2       |
 | Prompt to log time after a video call                                | P2       |
 
-Deliberately left out: automatic activity tracking, simultaneous timers, team features, invoicing.
+Deliberately left out: automatic tracking without confirmation, simultaneous timers, team features, invoicing. Activity suggestions come as an opt-in extension (section 6.8).
 
 ## 11. Phases and milestones
 
@@ -288,14 +298,14 @@ Starts once Phase 1 is in daily use (details in `ARCHITECTURE.md` section 14):
 
 - notarized Developer ID builds as a DMG on GitHub Releases, built by GitHub Actions;
 - a Homebrew tap;
-- opt-in update checks (Tauri updater), the only network access the app may make;
+- opt-in update checks (Tauri updater), one of only two network accesses the app may ever make (the other is the opt-in cloud model of the activity extension, section 6.8);
 - first-run onboarding and in-app setup for the CLI, MCP server and skill;
 - evaluating macOS 15 support;
 - MIT license, vault format documentation, README and contributor docs.
 
 ### Phase 3 (optional): Windows and Linux
 
-The core, CLI, MCP server, vault format and UI carry over. The quick bar panel, menu bar timer, idle signals and window materials need per-platform work (`ARCHITECTURE.md` section 15).
+The core, CLI, MCP server, vault format and UI carry over. The quick bar panel, menu bar timer, idle signals and window materials need per-platform work (`ARCHITECTURE.md` section 16).
 
 ## 12. Acceptance criteria for v1 (M1 + M2)
 
@@ -305,7 +315,7 @@ The core, CLI, MCP server, vault format and UI carry over. The quick bar panel, 
 4. Editing a vault file in a text editor updates the app within 1 second; a broken file shows an error and is never overwritten.
 5. Exporting last month for one project produces a CSV that opens correctly in Excel and Numbers with the chosen delimiter and decimal settings, and rounded totals match the analytics view using the same rounding.
 6. Idle and forgotten-timer prompts behave as specified and never remove time without an explicit choice.
-7. The app makes zero network requests (Phase 1).
+7. The app makes zero network requests (Phase 1). Later, only the opt-in update check and the opt-in cloud model of the activity extension may make any; no network code ships until then.
 
 ## 13. Decisions and open questions
 

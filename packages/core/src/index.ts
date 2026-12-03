@@ -41,6 +41,12 @@ export {
   type TrashedEntry,
   trashedEntrySchema,
 } from './schema/entry';
+export {
+  type ExtensionManifest,
+  extensionManifestSchema,
+  type ExtensionPermission,
+  extensionPermissionSchema,
+} from './schema/extension';
 export { type Actor, type Money } from './schema/primitives';
 export { type Project, projectSchema } from './schema/project';
 export {
@@ -132,6 +138,12 @@ export {
   type ExportService,
   type ExportServiceDeps,
 } from './domain/export-service';
+export {
+  createExtensionRegistry,
+  type ExtensionEnabledMap,
+  type ExtensionRegistry,
+  type ExtensionRegistryDeps,
+} from './domain/extension-registry';
 export {
   createIdleService,
   type IdleChoice,

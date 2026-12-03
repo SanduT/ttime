@@ -2,6 +2,7 @@
 
 pub mod activation;
 pub mod ai;
+pub mod extensions;
 pub mod menubar;
 pub mod monitor;
 pub mod monitors;

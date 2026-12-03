@@ -232,6 +232,14 @@ Settings, App: set Idle detection to 1 minute and Long timers to 0 for the first
 5. Claude skill: Install writes `~/.claude/skills/ttime/SKILL.md`; when that folder is a link,
    it shows as installed and nothing is written.
 
+## Extensions (Settings > Extensions)
+
+1. In `bun run dev`, Settings shows Extensions below AI with "Example (reference)", off, and "No
+   permissions".
+2. Turn it on: the log shows `Extension example is on`. Restart the app: it is still on. Turn it
+   off: the log shows `Extension example is off`.
+3. In the built app, Settings shows no Extensions section (the reference extension is dev only).
+
 ## Release DMG
 
 1. Download the DMG from the draft release and open it: no Gatekeeper warning.

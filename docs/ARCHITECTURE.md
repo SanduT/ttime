@@ -5,7 +5,9 @@ Companion to `docs/PRD.md`. Coding rules (linting, layering, errors, logging, te
 
 - **Phase 1:** everything needed to run ttime every day on the owner's Mac.
 - **Phase 2:** make it shareable and open source (section 14).
-- **Phase 3 (optional):** Windows and Linux (section 15).
+- **Phase 3 (optional):** Windows and Linux (section 16).
+
+Optional built-in features are extensions (section 15).
 
 Phase 1 follows a few guardrails (section 13) so the later phases are additive, not rewrites.
 
@@ -446,7 +448,66 @@ Phase 2 starts once Phase 1 is in daily use. Everything here is additive.
 - Final product name, an app `identifier` (bundle ID) under a domain the owner controls, and a name check on GitHub and Homebrew.
 - Publish from the Apple Developer account whose name should appear as the developer.
 
-## 15. Phase 3 (optional): Windows and Linux
+## 15. Extensions
+
+An extension is an optional feature that is built into the app and that the user turns on or off in Settings. Extensions keep optional features out of the core timer flows: the quick bar, the menu bar, the timer and the vault rules work the same whether an extension is on or off. Rules: DEC-91.
+
+```mermaid
+flowchart LR
+  Settings[Settings > Extensions] -->|toggle| Prefs[App prefs: enabled map]
+  Prefs --> Registry[Extension registry]
+  Registry -->|start / stop| Ext[Extension module]
+  Ext -->|read / propose| Core[Core services]
+  Core --> Vault[(Vault)]
+```
+
+### 15.1 Built in only
+
+- Extensions are compiled into the app. Each one lives in the repository, passes `bun run check` and ships in the signed build.
+- The app never loads, downloads or runs third-party extension code. There is no plugin folder, no sandbox, no signing and no marketplace. Adding one of those needs a new decision first.
+
+### 15.2 Manifest and registry
+
+- `ExtensionManifest` (core `schema/extension.ts`, Zod): `id` (an immutable slug), `name`, `description` and `permissions` (section 15.3). There is no `defaultEnabled` field: every extension is off until the user turns it on.
+- `createExtensionRegistry({ logger })` (core `domain/extension-registry.ts`) holds the manifests. `register` validates a manifest and rejects a bad one or a taken id with `input.invalid`. `list` returns the manifests in registration order.
+- `isEnabled(id, enabled)` and `withEnabled(enabled, id, value)` are pure functions over a plain `{ [id]: boolean }` map. A missing id, a `false` value or an id the registry does not know means off.
+- The desktop app builds one registry per window (`shared/extensions/registry.ts`) and registers its built-in extensions there. The reference extension `example` has no permissions, does nothing and is registered only in development builds, so the path from Settings to prefs is exercised end to end.
+
+### 15.3 Permissions
+
+A manifest lists what the extension may touch. Turning the extension on grants them; Settings shows them next to the toggle. An extension never gets a capability it does not list.
+
+| Permission        | Grants                                                                      |
+| ----------------- | --------------------------------------------------------------------------- |
+| `vault.read`      | Read clients, projects and entries through the core services                |
+| `entries.propose` | Offer entries or changes that the user confirms; never a direct write       |
+| `activity.read`   | Read the frontmost app, sampled on the Mac by the Rust shell (section 15.6) |
+
+A new permission needs a DECISIONS entry. There is no network permission: an extension that needs the network (the optional cloud model of section 15.6) adds one together with the decision, the opt-in and the content security policy change.
+
+### 15.4 Enabled state and lifecycle
+
+- The enabled map is `extensions` in the app preferences (`prefs.json`, Rust `Prefs`, DEC-70), outside the vault. It is a machine setting, like the hotkey. A missing map, as in older preferences, means every extension is off. Ids that no longer exist stay in the map and are ignored.
+- Settings > Extensions lists the registered extensions with a toggle and their permissions. A toggle saves through the existing `prefs_set` command. The section is separate from Settings > AI, which sets up the CLI and the MCP server.
+- Lifecycle: registered (compiled in) → off → on → off. Rust applies the map at launch (`settings::apply_saved`) and on every change (`settings::update`) through `services/extensions.rs`, which computes the ids that turned on or off. Long-running parts of an extension (samplers, timers) live in Rust services and start and stop there, because webviews can be throttled or destroyed (section 6.6, the main window is destroyed on close). Turning an extension off stops its work and discards its in-memory state.
+
+### 15.5 Writes and data
+
+- Extensions write to the vault only through the core services (`createEntryService`, `createTimerService` and the others), so locking, validation, the changelog and undo apply as for every other write. The changelog actor is `app`.
+- No extension writes or changes an entry without the user confirming it first. Extensions produce suggestions; the user accepts, edits or dismisses each one.
+- Extensions do not change the vault schema. Extension data that is not time data (samples, caches, models) lives in the app's config or cache directory, never in the vault, and is deleted when the user asks for it.
+- The extensions built so far make no network calls.
+
+### 15.6 Planned: activity suggestions
+
+The first real extension (not built yet). It suggests entries from what the user worked on, for the user to confirm. It is off by default like every extension.
+
+- **Sampling (Rust):** `platform/macos/activity.rs` reads the frontmost app (bundle ID and app name, and the window title only if the user allows it) on a tick, the same way `services/monitors.rs` reads idle time through `platform/macos/idle.rs`. A `services/activity.rs` service owns the tick, pauses while idle, asleep or locked, and keeps samples in memory or in the cache directory with a short retention. Permissions: `activity.read`, `vault.read`, `entries.propose`.
+- **Matching (on device):** samples are grouped into blocks and matched to projects. The first pass reuses `packages/core/src/domain/project-matcher.ts` and user rules (app or title to project). An optional on-device model (Apple silicon, for example Apple's Foundation Models framework) can rank the matches. Nothing leaves the Mac.
+- **Cloud model (explicit opt-in only):** a separate setting, off by default and independent of the extension toggle. Before it is turned on, Settings states which data is sent (app names, window titles if allowed, project names) and to which provider. It needs its own network permission, a CSP entry for that one endpoint and a DECISIONS entry. Without the opt-in, no activity data leaves the Mac.
+- **Suggestions:** matched blocks appear as suggested entries (for example in Today next to the gaps). Accepting one creates the entry through the entry service; nothing is written before that.
+
+## 16. Phase 3 (optional): Windows and Linux
 
 Most of the app carries over unchanged: the core, CLI, MCP server, vault format and React UI. The work is in the system layer.
 
@@ -461,7 +522,7 @@ Most of the app carries over unchanged: the core, CLI, MCP server, vault format 
 | Signing                         | An Authenticode code signing certificate (separate purchase)                                        | Not required for AppImage or .deb                                                    |
 | Paths                           | `%APPDATA%\ttime` for config and locks                                                              | `~/.config/ttime`                                                                    |
 
-## 16. Open questions
+## 17. Open questions
 
 1. Final product name (affects the app identifier, binary name and Homebrew cask).
 2. Default quick bar hotkey: ⌥⇧Space is proposed; confirm it doesn't clash with existing shortcuts on the owner's Mac.
