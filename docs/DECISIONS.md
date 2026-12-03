@@ -684,7 +684,7 @@ Idle threshold, forgotten-timer limit and auto-stop, and reminders configure the
 ### DEC-84 Bundle identifier and docs without product names
 
 - The bundle identifier is `io.github.sandut.ttime`, a namespace owned through the GitHub account,
-  so no domain is needed (open question 1 of ARCHITECTURE section 16 is settled for the ID).
+  so no domain is needed (open question 1 of ARCHITECTURE section 17 is settled for the ID).
   macOS keeps app preferences under the identifier, so `prefs.json` is copied once from the old
   `com.sandut.ttime` folder at startup.
 - The docs no longer name proprietary products. Design references read "launcher-style", and the
@@ -780,3 +780,33 @@ Idle threshold, forgotten-timer limit and auto-stop, and reminders configure the
   Rust shell uses only AppKit APIs that predate macOS 15 (NSPanel, NSVisualEffectView, IOKit idle
   time), and the webview CSS needs Safari 17.5 (`light-dark()`), which macOS 15 ships.
 - Only macOS 26 has been tested. The README says so and asks for reports from older versions.
+
+## Extensions
+
+### DEC-91 Built-in extensions, off by default
+
+- Optional features ship as built-in extensions (ARCHITECTURE section 15): a manifest (`id`,
+  `name`, `description`, `permissions`) in a core registry, and an enabled map in `prefs.json`.
+  The app never loads third-party code at runtime. A plugin folder, sandboxing, signing or a
+  marketplace would each need a new decision.
+- Every extension is off until the user turns it on. The manifest has no `defaultEnabled` field
+  on purpose, so an extension cannot opt itself in. A missing map or a missing id means off.
+  The task that asked for this suggested opt-out (on by default) for activity suggestions; that
+  conflicts with the privacy promise (G4 in the PRD), so it is opt-in instead.
+- The enabled map is an app preference, not vault data: it belongs to the machine (like the
+  hotkey), and turning on activity sampling on one Mac must not turn it on on another that syncs
+  the same vault. No vault schema change.
+- Extensions write to the vault only through the core services, so locking, the changelog and
+  undo apply. No extension writes or changes an entry without the user confirming it.
+- Permissions are a closed list in core (`vault.read`, `entries.propose`, `activity.read`). A new
+  permission needs an entry here.
+- Lifecycle runs in Rust (`services/extensions.rs`, called from `settings::apply_saved` and
+  `settings::update`), because the main window is destroyed on close and hidden webviews are
+  throttled. So far no extension has a Rust part, so it only logs the transitions.
+- Models for the planned activity extension: on-device by default. A cloud model is a separate,
+  explicit opt-in that states what leaves the Mac, adds its own network permission and a CSP entry
+  for one endpoint, and gets its own decision entry. No network code ships with the extension
+  foundation.
+- The reference extension `example` has no permissions, does nothing, and is registered only in
+  development builds (`import.meta.env.DEV`). Release builds hide Settings > Extensions until a
+  real extension exists.
