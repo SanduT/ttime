@@ -7,7 +7,7 @@ use crate::AppError;
 use crate::events::AccentChanged;
 use crate::services::menubar::TitleStyle;
 use crate::services::prefs::{self, Appearance, Prefs};
-use crate::services::{monitor, quickbar};
+use crate::services::{extensions, monitor, quickbar};
 use crate::state::AppState;
 
 /// The title style the menu bar ticker uses.
@@ -36,6 +36,7 @@ pub fn apply_saved(app: &AppHandle, prefs: &Prefs) {
         log::error!("{err}");
     }
     apply_theme(app, prefs.appearance);
+    extensions::start_enabled(&prefs.extensions);
 }
 
 /// Rewrites an enabled login item so it carries the current launch arguments. Login items made
@@ -89,6 +90,7 @@ pub fn update(app: &AppHandle, next: &Prefs) -> Result<Prefs, AppError> {
     {
         log::error!("Could not announce the accent: {err}");
     }
+    extensions::apply_changes(&current.extensions, &next.extensions);
     current.clone_from(&next);
     drop(current);
     state.wake_ticker();

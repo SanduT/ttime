@@ -5,6 +5,7 @@ import { usePrefs } from '../hooks/use-prefs';
 import { useVaultSettings } from '../hooks/use-vault-settings';
 import { AiSection } from './ai-section';
 import { AppSection } from './app-section';
+import { ExtensionsSection } from './extensions-section';
 import { Row, Section } from './section';
 import { ThemeSection } from './theme-section';
 import { TimeSection } from './time-section';
@@ -56,6 +57,7 @@ export const SettingsView = () => {
       <ThemeSection state={prefs} />
       <VaultSection />
       <AiSection />
+      <ExtensionsSection state={prefs} />
       {settings === null ? null : (
         <>
           <TimeSection settings={settings} update={update} />

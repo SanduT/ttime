@@ -201,6 +201,8 @@ export type Prefs_Deserialize = {
 	forgottenHours?: number,
 	/**  Stop a timer still running after this local time (`HH:MM`), at the last activity. */
 	autoStop?: string | null,
+	/**  Built-in extensions the user turned on, by id (DEC-91). A missing id means off. */
+	extensions?: { [key in string]: boolean },
 };
 
 /**  The app preferences. Missing keys take their defaults. */
@@ -218,6 +220,8 @@ export type Prefs_Serialize = {
 	forgottenHours: number,
 	/**  Stop a timer still running after this local time (`HH:MM`), at the last activity. */
 	autoStop: string | null,
+	/**  Built-in extensions the user turned on, by id (DEC-91). A missing id means off. */
+	extensions: { [key in string]: boolean },
 };
 
 /**  What the quick bar opens for. */

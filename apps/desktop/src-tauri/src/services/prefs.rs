@@ -2,6 +2,7 @@
 //! `prefs.json` in the app config directory, outside the vault. Vault-level settings live in
 //! `ttime.json` and are handled by the core.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -62,6 +63,8 @@ pub struct Prefs {
     pub forgotten_hours: u32,
     /// Stop a timer still running after this local time (`HH:MM`), at the last activity.
     pub auto_stop: Option<String>,
+    /// Built-in extensions the user turned on, by id (DEC-91). A missing id means off.
+    pub extensions: BTreeMap<String, bool>,
 }
 
 /// Default idle threshold in minutes (PRD 6.5).
@@ -80,6 +83,7 @@ impl Default for Prefs {
             idle_minutes: DEFAULT_IDLE_MINUTES,
             forgotten_hours: DEFAULT_FORGOTTEN_HOURS,
             auto_stop: None,
+            extensions: BTreeMap::new(),
         }
     }
 }
@@ -176,6 +180,7 @@ mod tests {
             idle_minutes: 15,
             forgotten_hours: 0,
             auto_stop: Some("18:00".into()),
+            extensions: BTreeMap::from([("example".to_owned(), true)]),
         };
         save(&path, &prefs).unwrap();
         assert_eq!(load(&path), prefs);
@@ -183,5 +188,21 @@ mod tests {
         assert_eq!(load(&path).quickbar_shortcut, DEFAULT_SHORTCUT);
         assert_eq!(load(&path).idle_minutes, DEFAULT_IDLE_MINUTES);
         assert_eq!(load(&path).accent, Accent::Ember);
+    }
+
+    #[test]
+    fn extension_toggles_round_trip_and_old_prefs_turn_them_off() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("prefs.json");
+        let prefs = Prefs {
+            extensions: BTreeMap::from([("example".to_owned(), true), ("other".to_owned(), false)]),
+            ..Prefs::default()
+        };
+        save(&path, &prefs).unwrap();
+        assert_eq!(load(&path).extensions, prefs.extensions);
+        std::fs::write(&path, r#"{"quickbarShortcut":"Cmd+K","idleMinutes":5}"#).unwrap();
+        let old = load(&path);
+        assert_eq!(old.extensions, BTreeMap::new());
+        assert_eq!(old.quickbar_shortcut, "Cmd+K");
     }
 }
